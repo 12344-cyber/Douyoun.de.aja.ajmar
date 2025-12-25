@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة الديون - التخزين المحلي</title>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f5f5f5; color: #333; margin: 0; padding: 20px; line-height: 1.6; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); padding: 30px; }
+        h1 { color: #2c3e50; text-align: center; margin-bottom: 10px; border-bottom: 3px solid #3498db; padding-bottom: 15px; }
+        .subtitle { text-align: center; color: #7f8c8d; margin-bottom: 30px; }
+        .app-sections { display: flex; flex-wrap: wrap; gap: 30px; margin-bottom: 30px; }
+        .input-section, .preview-section, .debts-list-section { 
+            flex: 1; min-width: 300px; background: #f9f9f9; padding: 25px; border-radius: 10px; border: 1px solid #eee; 
+        }
+        .debts-list-section { max-height: 600px; overflow-y: auto; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; color: #2c3e50; }
+        input, select, textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; transition: border 0.3s; }
+        input:focus, select:focus, textarea:focus { border-color: #3498db; outline: none; }
+        .radio-group { display: flex; gap: 20px; margin-top: 10px; }
+        .radio-option { display: flex; align-items: center; gap: 8px; }
+        .card-container { width: 100%; max-width: 500px; margin: 0 auto; }
+        .debt-card {
+            background: linear-gradient(145deg, #ffffff, #f0f0f0); border-radius: 15px; padding: 25px; box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            position: relative; overflow: hidden; min-height: 300px; display: flex; flex-direction: column; justify-content: space-between;
+        }
+        .debt-card.paid { background: linear-gradient(145deg, #e8f6ef, #d4efdf); border-top: 8px solid #27ae60; }
+        .debt-card.unpaid { background: linear-gradient(145deg, #fdedec, #fadbd8); border-top: 8px solid #e74c3c; }
+        .card-header { text-align: center; margin-bottom: 20px; }
+        .card-title { font-size: 24px; font-weight: 700; color: #2c3e50; margin-bottom: 5px; }
+        .card-status { display: inline-block; padding: 5px 15px; border-radius: 20px; font-weight: 600; font-size: 14px; }
+        .status-unpaid { background-color: #fadbd8; color: #c0392b; }
+        .status-paid { background-color: #d4efdf; color: #27ae60; }
+        .client-name { font-size: 28px; font-weight: 700; text-align: center; color: #2c3e50; margin-bottom: 15px; }
+        .debt-amount { font-size: 36px; font-weight: 800; text-align: center; color: #e74c3c; margin-bottom: 20px; }
+        .debt-amount.paid { color: #27ae60; }
+        .card-footer { text-align: center; margin-top: 20px; padding-top: 20px; border-top: 1px dashed #ddd; }
+        .message { font-size: 18px; font-weight: 600; color: #2c3e50; }
+        .actions { display: flex; gap: 15px; justify-content: center; margin-top: 25px; flex-wrap: wrap; }
+        button { padding: 14px 28px; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.3s; }
+        .btn-primary { background-color: #3498db; color: white; }
+        .btn-primary:hover { background-color: #2980b9; transform: translateY(-2px); }
+        .btn-success { background-color: #27ae60; color: white; }
+        .btn-success:hover { background-color: #229954; transform: translateY(-2px); }
+        .btn-secondary { background-color: #95a5a6; color: white; }
+        .btn-secondary:hover { background-color: #7f8c8d; transform: translateY(-2px); }
+        .btn-danger { background-color: #e74c3c; color: white; }
+        .btn-danger:hover { background-color: #c0392b; transform: translateY(-2px); }
+        .debts-list { list-style: none; padding: 0; }
+        .debt-item { background: white; border-radius: 10px; padding: 15px; margin-bottom: 15px; border-left: 5px solid #3498db; box-shadow: 0 3px 10px rgba(0,0,0,0.05); }
+        .debt-item.paid { border-left-color: #27ae60; }
+        .debt-item.unpaid { border-left-color: #e74c3c; }
+        .debt-info { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+        .debt-info span { font-size: 16px; }
+        .debt-actions { display: flex; gap: 10px; margin-top: 10px; }
+        .instructions { background: #f8f9fa; padding: 20px; border-radius: 10px; margin-top: 30px; border-right: 5px solid #3498db; }
+        @media (max-width: 768px) { .app-sections { flex-direction: column; } .actions { flex-direction: column; } button { width: 100%; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💳 نظام إدارة الديون - التخزين المحلي</h1>
+        <p class="subtitle">تسجيل الديون محليًا على هاتفك باستخدام الأوقية الموريتانية</p>
+
+        <div class="app-sections">
+            <!-- قسم إدخال البيانات -->
+            <div class="input-section">
+                <h2>🔧 إدخال بيانات دين جديد</h2>
+                <div class="form-group">
+                    <label for="clientName">اسم العميل:</label>
+                    <input type="text" id="clientName" placeholder="أدخل اسم العميل">
+                </div>
+                <div class="form-group">
+                    <label for="debtAmount">مبلغ الدين (أوقية):</label>
+                    <input type="number" id="debtAmount" placeholder="أدخل المبلغ بالأوقية">
+                </div>
+                <div class="form-group">
+                    <label for="debtDate">تاريخ الدين:</label>
+                    <input type="date" id="debtDate">
+                </div>
+                <div class="form-group">
+                    <label for="dueDate">تاريخ الاستحقاق:</label>
+                    <input type="date" id="dueDate">
+                </div>
+                <div class="form-group">
+                    <label>حالة الدين:</label>
+                    <div class="radio-group">
+                        <div class="radio-option"><input type="radio" id="statusUnpaid" name="debtStatus" value="unpaid" checked><label for="statusUnpaid">غير مسدد</label></div>
+                        <div class="radio-option"><input type="radio" id="statusPaid" name="debtStatus" value="paid"><label for="statusPaid">مسدد</label></div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="customMessage">العبارة التعبيرية:</label>
+                    <select id="customMessage">
+                        <option value="يرجى سداد الدين في أقرب وقت ممكن">يرجى سداد الدين في أقرب وقت ممكن</option>
+                        <option value="نقدر تعاونك في سداد المستحقات">نقدر تعاونك في سداد المستحقات</option>
+                        <option value="الوفاء بالعهد خلق كريم">الوفاء بالعهد خلق كريم</option>
+                        <option value="بفضل أمانتكم، تم التسديد. شكراً لثقتكم">بفضل أمانتكم، تم التسديد. شكراً لثقتكم</option>
+                        <option value="custom">عبارة مخصصة...</option>
+                    </select>
+                </div>
+                <div class="form-group" id="customMessageContainer" style="display: none;">
+                    <label for="userMessage">أدخل عبارتك المخصصة:</label>
+                    <textarea id="userMessage" rows="2" placeholder="اكتب العبارة التي تريد إضافتها"></textarea>
+                </div>
+                <div class="actions">
+                    <button id="addDebt" class="btn-primary">➕ إضافة الدين إلى السجل</button>
+                    <button id="generateCard" class="btn-secondary">🎨 إنشاء بطاقة معاينة</button>
+                    <button id="resetForm" class="btn-secondary">🗑️ تفريغ النموذج</button>
+                </div>
+            </div>
+
+            <!-- قسم معاينة البطاقة -->
+            <div class="preview-section">
+                <h2>👁️ معاينة البطاقة</h2>
+                <div class="card-container">
+                    <div id="debtCard" class="debt-card unpaid">
+                        <div class="card-header">
+                            <div class="card-title">تذكير بدين</div>
+                            <div class="card-status status-unpaid">غير مسدد</div>
+                        </div>
+                        <div class="card-content">
+                            <div class="client-name">اسم العميل</div>
+                            <div class="debt-amount">0 أوقية</div>
+                            <div class="debt-details" style="text-align: center;">
+                                <div><strong>تاريخ الدين:</strong> <span id="previewDebtDate">-</span></div>
+                                <div><strong>تاريخ الاستحقاق:</strong> <span id="previewDueDate">-</span></div>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <div class="message">يرجى سداد الدين في أقرب وقت ممكن</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="actions">
+                    <button id="saveImage" class="btn-success">💾 حفظ البطاقة كصورة</button>
+                    <button id="shareCard" class="btn-primary" style="background-color:#4267B2;">📤 مشاركة على فيسبوك</button>
+                </div>
+            </div>
+
+            <!-- قسم قائمة الديون المخزنة محليًا -->
+            <div class="debts-list-section">
+                <h2>📋 سجل الديون المحفوظة (<span id="debtsCount">0</span>)</h2>
+                <p>يتم تخزين البيانات محليًا على هاتفك. يتم تحديث القائمة تلقائيًا.</p>
+                <ul id="debtsList" class="debts-list"></ul>
+                <div class="actions">
+                    <button id="clearAllDebts" class="btn-danger">⚠️ حذف جميع الديون</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="instructions">
+            <h3>📋 دليل الاستخدام السريع:</h3>
+            <ol>
+                <li><strong>إضافة دين جديد</strong>: املأ البيانات في قسم "إدخال بيانات دين جديد" وانقر على "إضافة الدين إلى السجل".</li>
+                <li><strong>معاينة البطاقة</strong>: بعد إدخال البيانات، انقر على "إنشاء بطاقة معاينة" لرؤية الشكل النهائي.</li>
+                <li><strong>حفظ البطاقة كصورة</strong>: استخدم زر "حفظ البطاقة كصورة" لتحميلها إلى هاتفك.</li>
+                <li><strong>إدارة السجل</strong>: جميع الديون تظهر في "سجل الديون". يمكنك <strong>تحديث حالة السداد</strong> أو <strong>حذف أي دين</strong> من هناك.</li>
+                <li><strong>التخزين المحلي</strong>: البيانات تُخزن على هاتفك فقط ولا تحتاج إلى اتصال إنترنت بعد التحميل.</li>
+            </ol>
+            <p><strong>ملاحظة هامة:</strong> تأكد من الحصول على موافقة العميل قبل مشاركة أي بيانات شخصية. الحذف من السجل نهائي.</p>
+        </div>
+    </div>
+
+    <script>
+        // الدالة الرئيسية لتحويل الأرقام إلى الفرنسية
+        function toFrenchNumbers(num) {
+            if (num === undefined || num === null || num === '') return '0';
+            
+            // تحويل الرقم إلى سلسلة نصية
+            let numStr = num.toString();
+            
+            // استبدال الأرقام العربية بالأرقام الفرنسية
+            const arabicToFrench = {
+                '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4',
+                '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9'
+            };
+            
+            // استبدال كل رقم عربي بفرنسي
+            numStr = numStr.replace(/[٠١٢٣٤٥٦٧٨٩]/g, function(match) {
+                return arabicToFrench[match];
+            });
+            
+            // تحقق إذا كانت القيمة رقم
+            const number = parseFloat(numStr);
+            if (isNaN(number)) return '0';
+            
+            // إرجاع الرقم بدون فواصل للتواريخ، مع فواصل للمبالغ الكبيرة
+            if (numStr.includes('-')) {
+                // هذا تاريخ، لا نضيف فواصل
+                return numStr;
+            } else {
+                // هذا مبلغ، نضيف فواصل للأرقام الكبيرة
+                if (number >= 1000) {
+                    const parts = number.toFixed(0).split('.');
+                    const integerPart = parts[0];
+                    const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+                    parts[0] = formattedInteger;
+                    return parts.join('.');
+                }
+                return numStr;
+            }
+        }
+
+        // دالة لتنسيق التاريخ بالأرقام الفرنسية (بدون فواصل في السنة)
+        function formatDateToFrench(dateString) {
+            if (!dateString || dateString === '-') return '-';
+            
+            const date = new Date(dateString);
+            if (isNaN(date.getTime())) return dateString;
+            
+            // تحويل اليوم والشهر والسنة إلى أرقام فرنسية
+            const year = date.getFullYear().toString();
+            const month = (date.getMonth() + 1).toString().padStart(2, '0');
+            const day = date.getDate().toString().padStart(2, '0');
+            
+            // تحويل كل جزء إلى أرقام فرنسية
+            const frenchYear = toFrenchNumbers(year);
+            const frenchMonth = toFrenchNumbers(month);
+            const frenchDay = toFrenchNumbers(day);
+            
+            return `${frenchYear}-${frenchMonth}-${frenchDay}`;
+        }
+
+        // دالة لتنسيق المبلغ بالأرقام الفرنسية (مع فواصل للأرقام الكبيرة)
+        function formatAmountToFrench(amount) {
+            if (!amount && amount !== 0) return '0';
+            const num = parseFloat(amount);
+            if (isNaN(num)) return '0';
+            
+            // تحويل الرقم إلى أرقام فرنسية
+            let frenchNum = toFrenchNumbers(num.toString());
+            
+            // إضافة فواصل للأرقام الكبيرة (إذا لم يكن تاريخاً)
+            if (num >= 1000 && !frenchNum.includes('-')) {
+                const parts = frenchNum.split('.');
+                parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+                frenchNum = parts.join('.');
+            }
+            
+            return frenchNum;
+        }
+
+        // العناصر الرئيسية في الصفحة
+        const clientNameInput = document.getElementById('clientName');
+        const debtAmountInput = document.getElementById('debtAmount');
+        const debtDateInput = document.getElementById('debtDate');
+        const dueDateInput = document.getElementById('dueDate');
+        const customMessageSelect = document.getElementById('customMessage');
+        const userMessageTextarea = document.getElementById('userMessage');
+        const customMessageContainer = document.getElementById('customMessageContainer');
+        const addDebtBtn = document.getElementById('addDebt');
+        const generateCardBtn = document.getElementById('generateCard');
+        const resetFormBtn = document.getElementById('resetForm');
+        const saveImageBtn = document.getElementById('saveImage');
+        const shareCardBtn = document.getElementById('shareCard');
+        const clearAllDebtsBtn = document.getElementById('clearAllDebts');
+        const debtCard = document.getElementById('debtCard');
+        const previewDebtDate = document.getElementById('previewDebtDate');
+        const previewDueDate = document.getElementById('previewDueDate');
+        const debtsList = document.getElementById('debtsList');
+        const debtsCountSpan = document.getElementById('debtsCount');
+
+        // مفتاح التخزين المحلي
+        const STORAGE_KEY = 'mru_debts_storage';
+        // مصفوفة الديون (يتم تحميلها من التخزين المحلي)
+        let debts = [];
+
+        // تهيئة التواريخ الافتراضية
+        function initDates() {
+            const today = new Date().toISOString().split('T')[0];
+            const nextMonth = new Date();
+            nextMonth.setMonth(nextMonth.getMonth() + 1);
+            const nextMonthStr = nextMonth.toISOString().split('T')[0];
+            debtDateInput.value = today;
+            dueDateInput.value = nextMonthStr;
+            previewDebtDate.textContent = formatDateToFrench(today);
+            previewDueDate.textContent = formatDateToFrench(nextMonthStr);
+        }
+
+        // تحميل الديون من التخزين المحلي
+        function loadDebts() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            debts = stored ? JSON.parse(stored) : [];
+            renderDebtsList();
+        }
+
+        // حفظ الديون إلى التخزين المحلي
+        function saveDebts() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(debts));
+            renderDebtsList();
+        }
+
+        // عرض قائمة الديون في الواجهة
+        function renderDebtsList() {
+            debtsList.innerHTML = '';
+            debtsCountSpan.textContent = formatAmountToFrench(debts.length);
+            debts.forEach((debt, index) => {
+                const li = document.createElement('li');
+                li.className = `debt-item ${debt.status}`;
+                li.innerHTML = `
+                    <div class="debt-info">
+                        <span><strong>${debt.clientName}</strong></span>
+                        <span style="color: ${debt.status === 'paid' ? '#27ae60' : '#e74c3c'}; font-weight: 800;">
+                            ${formatAmountToFrench(debt.debtAmount)} أوقية
+                        </span>
+                    </div>
+                    <div style="margin-top: 8px; color: #7f8c8d;">
+                        <small>التاريخ: ${formatDateToFrench(debt.debtDate)} | الاستحقاق: ${formatDateToFrench(debt.dueDate)}</small>
+                    </div>
+                    <div class="debt-actions">
+                        <button onclick="updateDebtStatus(${index})" class="btn-${debt.status === 'paid' ? 'secondary' : 'success'}" style="padding: 8px 15px; font-size: 14px;">
+                            ${debt.status === 'paid' ? '❌ وضع غير مسدد' : '✅ وضع مسدد'}
+                        </button>
+                        <button onclick="deleteDebt(${index})" class="btn-danger" style="padding: 8px 15px; font-size: 14px;">🗑️ حذف</button>
+                        <button onclick="loadDebtForPreview(${index})" class="btn-secondary" style="padding: 8px 15px; font-size: 14px;">👁️ معاينة</button>
+                    </div>
+                `;
+                debtsList.appendChild(li);
+            });
+        }
+
+        // إضافة دين جديد
+        function addDebt() {
+            const clientName = clientNameInput.value.trim();
+            const debtAmount = parseFloat(debtAmountInput.value);
+            const debtDate = debtDateInput.value;
+            const dueDate = dueDateInput.value;
+            const status = document.querySelector('input[name="debtStatus"]:checked').value;
+            let message = customMessageSelect.value;
+            if (customMessageSelect.value === 'custom') message = userMessageTextarea.value.trim() || "يرجى سداد الدين في أقرب وقت ممكن";
+
+            if (!clientName || isNaN(debtAmount) || debtAmount <= 0) {
+                alert('⚠️ يرجى إدخال اسم عميل صحيح ومبلغ أكبر من الصفر.');
+                return;
+            }
+
+            const newDebt = { 
+                id: Date.now(), 
+                clientName, 
+                debtAmount, 
+                debtDate, 
+                dueDate, 
+                status, 
+                message 
+            };
+            debts.push(newDebt);
+            saveDebts();
+            alert(`✅ تم إضافة دين لـ "${clientName}" بقيمة ${formatAmountToFrench(debtAmount)} أوقية إلى السجل المحلي.`);
+            resetForm();
+        }
+
+        // تحديث حالة سداد دين
+        function updateDebtStatus(index) {
+            debts[index].status = debts[index].status === 'paid' ? 'unpaid' : 'paid';
+            saveDebts();
+        }
+
+        // حذف دين من السجل
+        function deleteDebt(index) {
+            if (confirm(`هل أنت متأكد من حذف دين ${debts[index].clientName}؟`)) {
+                debts.splice(index, 1);
+                saveDebts();
+            }
+        }
+
+        // حذف جميع الديون
+        function clearAllDebts() {
+            if (debts.length === 0) return alert('السجل فارغ بالفعل.');
+            if (confirm('⚠️ هل أنت متأكد من حذف جميع الديون؟ لا يمكن التراجع عن هذا الإجراء.')) {
+                debts = [];
+                saveDebts();
+                alert('تم حذف جميع الديون من السجل المحلي.');
+            }
+        }
+
+        // تحميل دين للمعاينة
+        function loadDebtForPreview(index) {
+            const debt = debts[index];
+            clientNameInput.value = debt.clientName;
+            debtAmountInput.value = debt.debtAmount;
+            debtDateInput.value = debt.debtDate;
+            dueDateInput.value = debt.dueDate;
+            document.getElementById(debt.status === 'paid' ? 'statusPaid' : 'statusUnpaid').checked = true;
+            
+            // تحديد العبارة المناسبة
+            if (debt.message === "يرجى سداد الدين في أقرب وقت ممكن") {
+                customMessageSelect.value = "يرجى سداد الدين في أقرب وقت ممكن";
+            } else if (debt.message === "نقدر تعاونك في سداد المستحقات") {
+                customMessageSelect.value = "نقدر تعاونك في سداد المستحقات";
+            } else if (debt.message === "الوفاء بالعهد خلق كريم") {
+                customMessageSelect.value = "الوفاء بالعهد خلق كريم";
+            } else if (debt.message === "بفضل أمانتكم، تم التسديد. شكراً لثقتكم") {
+                customMessageSelect.value = "بفضل أمانتكم، تم التسديد. شكراً لثقتكم";
+            } else {
+                customMessageSelect.value = 'custom';
+                customMessageContainer.style.display = 'block';
+                userMessageTextarea.value = debt.message;
+            }
+            
+            if (customMessageSelect.value !== 'custom') {
+                customMessageContainer.style.display = 'none';
+            }
+            
+            generateCard(); // تحديث المعاينة
+        }
+
+        // إنشاء بطاقة معاينة
+        function generateCard() {
+            const clientName = clientNameInput.value.trim() || "اسم العميل";
+            const debtAmount = parseFloat(debtAmountInput.value) || 0;
+            const debtDate = debtDateInput.value || "-";
+            const dueDate = dueDateInput.value || "-";
+            const isPaid = document.getElementById('statusPaid').checked;
+            let message = customMessageSelect.value;
+            if (customMessageSelect.value === 'custom') {
+                message = userMessageTextarea.value.trim() || "يرجى سداد الدين في أقرب وقت ممكن";
+            }
+
+            // تحديث البطاقة
+            document.querySelector('#debtCard .client-name').textContent = clientName;
+            const debtAmountEl = document.querySelector('#debtCard .debt-amount');
+            
+            // استخدام formatAmountToFrench لعرض المبلغ بشكل صحيح
+            debtAmountEl.textContent = formatAmountToFrench(debtAmount) + " أوقية";
+            
+            previewDebtDate.textContent = formatDateToFrench(debtDate);
+            previewDueDate.textContent = formatDateToFrench(dueDate);
+
+            if (isPaid) {
+                debtCard.className = 'debt-card paid';
+                debtCard.querySelector('.card-status').textContent = "مسدد";
+                debtCard.querySelector('.card-status').className = "card-status status-paid";
+                debtAmountEl.className = 'debt-amount paid';
+            } else {
+                debtCard.className = 'debt-card unpaid';
+                debtCard.querySelector('.card-status').textContent = "غير مسدد";
+                debtCard.querySelector('.card-status').className = "card-status status-unpaid";
+                debtAmountEl.className = 'debt-amount unpaid';
+            }
+            debtCard.querySelector('.message').textContent = message;
+            
+            // إظهار رسالة تأكيد إذا كان هناك مبلغ
+            if (debtAmount > 0) {
+                console.log(`تم إنشاء بطاقة لـ ${clientName} بمبلغ ${debtAmount} أوقية`);
+            }
+        }
+
+        // حفظ البطاقة كصورة
+        function saveCardAsImage() {
+            html2canvas(debtCard, { 
+                scale: 2, 
+                backgroundColor: null,
+                useCORS: true 
+            }).then(canvas => {
+                const link = document.createElement('a');
+                const clientName = clientNameInput.value.trim() || 'عميل';
+                const debtAmount = debtAmountInput.value || '0';
+                link.download = `دين_${clientName}_${debtAmount}_أوقية_${new Date().getTime()}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                alert(`✅ تم حفظ بطاقة الدين لـ "${clientName}" بقيمة ${formatAmountToFrench(debtAmount)} أوقية كصورة.`);
+            });
+        }
+
+        // مشاركة على فيسبوك (وظيفة تجريبية)
+        function shareOnFacebook() {
+            html2canvas(debtCard, { scale: 2, backgroundColor: null, useCORS: true }).then(canvas => {
+                const imageData = canvas.toDataURL('image/png');
+                const newWindow = window.open();
+                newWindow.document.write(`
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <title>بطاقة دين للمشاركة</title>
+                        <meta charset="UTF-8">
+                        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                    </head>
+                    <body style="margin: 0; padding: 20px; background: #f5f5f5; text-align: center;">
+                        <h2>بطاقة الدين جاهزة للمشاركة</h2>
+                        <img src="${imageData}" alt="بطاقة دين" style="max-width: 100%; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);">
+                        <p style="margin-top: 20px;">يمكنك حفظ هذه الصورة ومشاركتها على وسائل التواصل الاجتماعي</p>
+                    </body>
+                    </html>
+                `);
+                alert('✅ تم إنشاء صفحة المشاركة. يمكنك حفظ الصورة ومشاركتها على فيسبوك أو أي وسيلة أخرى.');
+            });
+        }
+
+        // تفريغ النموذج
+        function resetForm() {
+            clientNameInput.value = '';
+            debtAmountInput.value = '';
+            initDates();
+            document.getElementById('statusUnpaid').checked = true;
+            customMessageSelect.value = "يرجى سداد الدين في أقرب وقت ممكن";
+            customMessageContainer.style.display = 'none';
+            userMessageTextarea.value = '';
+            generateCard();
+        }
+
+        // تعريف الدوال العامة للوصول من الأزرار
+        window.updateDebtStatus = updateDebtStatus;
+        window.deleteDebt = deleteDebt;
+        window.loadDebtForPreview = loadDebtForPreview;
+
+        // ربط الأحداث
+        document.addEventListener('DOMContentLoaded', function() {
+            initDates();
+            loadDebts();
+            generateCard();
+        });
+        
+        customMessageSelect.addEventListener('change', function() {
+            customMessageContainer.style.display = this.value === 'custom' ? 'block' : 'none';
+            if (this.value !== 'custom') {
+                generateCard();
+            }
+        });
+        
+        userMessageTextarea.addEventListener('input', generateCard);
+        clientNameInput.addEventListener('input', generateCard);
+        debtAmountInput.addEventListener('input', generateCard);
+        debtDateInput.addEventListener('change', generateCard);
+        dueDateInput.addEventListener('change', generateCard);
+        document.querySelectorAll('input[name="debtStatus"]').forEach(radio => {
+            radio.addEventListener('change', generateCard);
+        });
+        
+        addDebtBtn.addEventListener('click', addDebt);
+        generateCardBtn.addEventListener('click', generateCard);
+        resetFormBtn.addEventListener('click', resetForm);
+        saveImageBtn.addEventListener('click', saveCardAsImage);
+        shareCardBtn.addEventListener('click', shareOnFacebook);
+        clearAllDebtsBtn.addEventListener('click', clearAllDebts);
+    </script>
+</body>
+</html>
